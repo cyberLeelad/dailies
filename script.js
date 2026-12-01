@@ -1,6 +1,7 @@
 (function () {
   var SUCC_KEY = "succubuns-chars";
   var PETS_IMG = "https://succubuns.com/images/data/items/i4MGnqrQEs419-image.png";
+  var TODO_MAX = 10; // merge leftovers into a "To do" group at this many tiles or fewer
   var ZONES = {
     succubuns: "America/New_York",
     baobears:  "UTC",
@@ -390,9 +391,32 @@
   });
   updateResets();
 
-  // Fade a tile after clicking it, until midnight in its site's time zone
+  // ---- Tile states -------------------------------------------------------
+  // Each tile has a "kind", set by attributes in index.html:
+  //   (none)          fades when clicked
+  //   data-manual     fades only when its ✓ button is pressed
+  //   data-counter=N  shows a number badge; each tap adds one; fades at N
+  //   data-cooldown=M (minutes) with data-max=N: fades when clicked, comes back
+  //                   after M minutes, and after N clicks stays faded until reset
+  // data-period="day" (default) | "week" (resets Sunday) | "month" (resets on the 1st)
+  // All resets happen at midnight in the tile's site time zone.
+
   function todayIn(tz) {
     return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+  }
+  // A label for the current reset period. It changes when the period rolls over.
+  function stampFor(tz, period) {
+    var t = todayIn(tz);
+    if (period === "month") return t.slice(0, 7);
+    if (period === "week") {
+      var p = t.split("-").map(Number);
+      var dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+      return new Date(Date.UTC(p[0], p[1] - 1, p[2] - dow)).toISOString().slice(0, 10);
+    }
+    return t;
+  }
+  function periodOf(a) {
+    return a.dataset.period || "day";
   }
   function zoneFor(section) {
     var h = section.querySelector("h2");
@@ -406,65 +430,188 @@
   function isManual(a) {
     return a.hasAttribute("data-manual");
   }
+  function kindOf(a) {
+    if (a.hasAttribute("data-counter")) return "counter";
+    if (a.hasAttribute("data-cooldown")) return "cooldown";
+    if (isManual(a)) return "manual";
+    return "simple";
+  }
 
-  // Remove old "done:" markers. Dates are compared as strings (YYYY-MM-DD); the
-  // two-day margin covers every time zone.
+  // Counter and cooldown tiles keep { p: period label, n: count, t: last click time }
+  function stateKey(a) {
+    return (kindOf(a) === "counter" ? "cnt:" : "cd:") + a.href;
+  }
+  function stateOf(a, tz) {
+    var cur = stampFor(tz, periodOf(a));
+    var s = null;
+    try { s = JSON.parse(read(stateKey(a))); } catch (e) {}
+    if (!s || s.p !== cur) s = { p: cur, n: 0, t: 0 };
+    return s;
+  }
+  function saveState(a, s) {
+    write(stateKey(a), JSON.stringify(s));
+  }
+
+  function isDone(a, tz) {
+    var kind = kindOf(a);
+    if (kind === "counter") {
+      return stateOf(a, tz).n >= (+a.dataset.counter || 1);
+    }
+    if (kind === "cooldown") {
+      var s = stateOf(a, tz);
+      if (s.n >= (+a.dataset.max || 1)) return true;
+      var wait = (+a.dataset.cooldown || 60) * 60000;
+      return s.n > 0 && Date.now() - s.t < wait;
+    }
+    return read("done:" + a.href) === stampFor(tz, periodOf(a));
+  }
+
+  // Remove old "done:" markers. Labels are compared as strings: YYYY-MM-DD for
+  // daily and weekly tiles (a weekly label is the Sunday, up to 6 days back, so the
+  // margin is 9 days), YYYY-MM for monthly tiles (35 days margin).
   function sweepDone() {
     try {
-      var cutoff = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      var dayCutoff = new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10);
+      var monthCutoff = new Date(Date.now() - 35 * 86400000).toISOString().slice(0, 7);
       Object.keys(localStorage).forEach(function (k) {
-        if (k.indexOf("done:") === 0 && localStorage.getItem(k) < cutoff) {
-          localStorage.removeItem(k);
-        }
+        if (k.indexOf("done:") !== 0) return;
+        var v = localStorage.getItem(k) || "";
+        var cutoff = v.length === 7 ? monthCutoff : dayCutoff;
+        if (v < cutoff) localStorage.removeItem(k);
       });
     } catch (e) {}
   }
 
+  // Fade tiles (and update badges) to match their saved state. Tiles never move here.
   function updateDone() {
     document.querySelectorAll("#dailies-view .dailies a").forEach(function (a) {
       var tz = tileZone(a);
       if (!tz) return;
-      var done = read("done:" + a.href) === todayIn(tz);
+      var done = isDone(a, tz);
       a.classList.toggle("done", done);
       var b = a.parentNode.querySelector(".check");
-      if (b) b.setAttribute("aria-pressed", String(done));
+      if (!b) return;
+      if (kindOf(a) === "counter") {
+        var max = +a.dataset.counter || 1;
+        var n = Math.min(stateOf(a, tz).n, max);
+        b.textContent = String(n);
+        b.classList.toggle("full", done);
+        b.setAttribute("aria-label", a.title + ": " + n + " of " + max + ". Tap to add one");
+      } else {
+        b.setAttribute("aria-pressed", String(done));
+      }
     });
   }
+
   function markDone(e) {
     var a = e.target.closest(".dailies a");
     var tz = a && tileZone(a);
-    if (tz && !isManual(a)) write("done:" + a.href, todayIn(tz));
-  }
-  function toggleDone(b) {
-    var a = b.parentNode.querySelector("a");
-    var key = "done:" + a.href;
-    var today = todayIn(tileZone(a));
-    write(key, read(key) === today ? "" : today);
+    if (!tz) return;
+    var kind = kindOf(a);
+    if (kind === "simple") {
+      write("done:" + a.href, stampFor(tz, periodOf(a)));
+    } else if (kind === "cooldown") {
+      if (isDone(a, tz)) return; // already faded: don't count it again
+      var s = stateOf(a, tz);
+      s.n += 1;
+      s.t = Date.now();
+      saveState(a, s);
+    } else {
+      return;
+    }
     updateDone();
   }
+
   function addChecks() {
     document.querySelectorAll("#dailies-view .dailies li").forEach(function (li) {
       var a = li.querySelector("a");
-      if (!a || li.querySelector(".check") || !isManual(a) || !tileZone(a)) return;
+      if (!a || li.querySelector(".check") || !tileZone(a)) return;
+      var kind = kindOf(a);
+      if (kind !== "manual" && kind !== "counter") return;
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "check";
-      b.setAttribute("aria-label", "Mark " + (a.title || "tile") + " done");
-      b.textContent = "✓";
+      b.className = kind === "counter" ? "check counter" : "check";
+      if (kind === "counter") {
+        b.textContent = "0";
+        b.setAttribute("aria-label", a.title + ": 0 of " + (+a.dataset.counter || 1) + ". Tap to add one");
+      } else {
+        b.textContent = "✓";
+        b.setAttribute("aria-label", "Mark " + (a.title || "tile") + " done");
+      }
       li.appendChild(b);
     });
   }
+
+  function pressBadge(b) {
+    var a = b.parentNode.querySelector("a");
+    var tz = tileZone(a);
+    if (kindOf(a) === "counter") {
+      var s = stateOf(a, tz);
+      if (s.n < (+a.dataset.counter || 1)) {
+        s.n += 1;
+        s.t = Date.now();
+        saveState(a, s);
+      }
+    } else {
+      var key = "done:" + a.href;
+      var stamp = stampFor(tz, periodOf(a));
+      write(key, read(key) === stamp ? "" : stamp);
+    }
+    updateDone();
+  }
+
+  // ---- Sorting -----------------------------------------------------------
+  // Start the day in the site groups. Once TODO_MAX or fewer tiles are left, the
+  // leftovers are copied into one "To do" group at the top and hidden from their
+  // site groups; faded tiles stay where they were. This only runs on load and on
+  // coming back to the page, so tiles never jump around while you're looking.
+  var todoSection = document.getElementById("todo-group");
+  var todoList = document.getElementById("todo-list");
+
+  function sortTiles() {
+    updateDone();
+    todoList.innerHTML = "";
+    var originals = document.querySelectorAll("#dailies-view section:not(#todo-group) .dailies li");
+    var pending = [];
+    originals.forEach(function (li) {
+      li.classList.remove("merged");
+      var a = li.querySelector("a");
+      if (li.hidden || !a || a.classList.contains("done")) return;
+      pending.push(li);
+    });
+    if (pending.length && pending.length <= TODO_MAX) {
+      pending.forEach(function (li) {
+        todoList.appendChild(li.cloneNode(true));
+        li.classList.add("merged");
+      });
+      todoSection.hidden = false;
+    } else {
+      todoSection.hidden = true;
+    }
+    document.querySelectorAll("#dailies-view section:not(#todo-group)").forEach(function (s) {
+      var any = Array.prototype.some.call(s.querySelectorAll(".dailies li"), function (li) {
+        return !li.hidden && !li.classList.contains("merged");
+      });
+      s.classList.toggle("group-empty", !any);
+    });
+    updateDone();
+  }
+
   dailiesView.addEventListener("click", function (e) {
     var b = e.target.closest(".check");
-    if (b) toggleDone(b);
+    if (b) pressBadge(b);
     else markDone(e);
   });
   dailiesView.addEventListener("auxclick", markDone);
-  document.addEventListener("visibilitychange", updateDone);
-  window.addEventListener("pageshow", updateDone);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") sortTiles();
+  });
+  window.addEventListener("pageshow", sortTiles);
+  // Cooldown tiles can come back while the page is open; fade them in place, no moving.
+  setInterval(updateDone, 30000);
   sweepDone();
   addChecks();
-  updateDone();
+  sortTiles();
 
   // Gear: switch between dailies and settings
   var gear = document.getElementById("gear");
@@ -473,5 +620,6 @@
     settingsView.hidden = !showSettings;
     dailiesView.hidden = showSettings;
     gear.setAttribute("aria-expanded", String(showSettings));
+    if (!showSettings) sortTiles();
   });
 })();
