@@ -314,3 +314,12 @@ section,
 .theme-fade *::after {
   transition: background-color 0.3s, color 0.3s, border-color 0.3s !important;
 }
+/* Sorting and counter badge */
+.dailies li.merged { display: none; }
+#dailies-view section.group-empty { display: none; }
+.check.counter { font-weight: bold; }
+.check.full {
+  background: var(--line);
+  color: var(--ink);
+  border-color: var(--line);
+}
