@@ -28,11 +28,19 @@
 
   <div id="dailies-view">
 
+    <!-- Filled by script.js once 10 or fewer tiles are left -->
+    <section id="todo-group" hidden>
+      <h2>To do</h2>
+      <ul class="dailies" id="todo-list"></ul>
+    </section>
+
     <section>
       <h2>Succubuns <span class="reset-note" data-reset="succubuns"></span></h2>
       <ul class="dailies">
-        <li><a href="https://succubuns.com/info/wonderland-casino" title="Casino">
-          <img loading="lazy" src="https://succubuns.com/images/data/currencies/1-icon.png" alt="">Casino</a></li>
+        <li><a href="https://succubuns.com/info/slots" title="Slots" data-period="week">
+          <img loading="lazy" src="https://succubuns.com/images/data/buttons/6HVCwRkBqs74-image.png" alt="">Slots</a></li>
+        <li><a href="https://succubuns.com/info/roulette" title="Roulette" data-period="month">
+          <img loading="lazy" src="https://succubuns.com/images/data/buttons/qbFRaxwNRF75-image.png" alt="">Roulette</a></li>
         <li><a href="https://succubuns.com/info/idol-worship" title="Church of Sulfur">
           <img loading="lazy" src="https://succubuns.com/images/data/currencies/2-icon.png" alt="">Church of Sulfur</a></li>
         <li><a href="https://succubuns.com/shops/donation-shop" title="Pillow Pile">
@@ -62,13 +70,13 @@
     <section>
       <h2>CupidCats <span class="reset-note" data-reset="cupidcats"></span></h2>
       <ul class="dailies">
-        <li><a href="https://www.cupidcats.online/races" title="Races" data-manual>
+        <li><a href="https://www.cupidcats.online/races" title="Races" data-counter="5">
           <img loading="lazy" src="https://www.cupidcats.online/images/data/currencies/KYNxeqX5Uy7-image.png" alt="">Races</a></li>
         <li><a href="#" title="Featured Pet" data-hide-if-incomplete data-url-key="cupidcats-pet-url">
           <img loading="lazy" data-image-key="img-cupidcats-featured" src="https://www.cupidcats.online/images/data/items/uWChVqHOJi386-image.png" alt="">Featured Pet</a></li>
         <li><a href="https://www.cupidcats.online/pets" title="All Pets">
           <img loading="lazy" src="https://www.cupidcats.online/images/data/pets/103z3yFNsik6C-image.PNG" alt="">All Pets</a></li>
-        <li><a href="https://www.cupidcats.online/expeditions" title="Expeditions" data-manual>
+        <li><a href="https://www.cupidcats.online/expeditions" title="Expeditions" data-cooldown="60" data-max="3">
           <img loading="lazy" src="https://www.cupidcats.online/images/data/items/6H9aiuk2Td140-image.png" alt="">Expeditions</a></li>
         <li><a href="https://www.cupidcats.online/dailies/11" title="Wheel of Fortune">
           <img loading="lazy" src="https://www.cupidcats.online/images/data/dailies/11-image.png" alt="">Wheel of Fortune</a></li>
@@ -90,11 +98,11 @@
       <ul class="dailies">
         <li><a href="https://mothcats.com/amitypark" title="Amity Park">
           <span class="emoji" aria-hidden="true">🌳</span>Amity Park</a></li>
-        <li><a href="https://mothcats.com/shops/donation-shop" title="Honey Tree" data-manual>
+        <li><a href="https://mothcats.com/shops/donation-shop" title="Honey Tree">
           <span class="emoji" aria-hidden="true">🐝</span>Honey Tree</a></li>
-        <li><a href="https://mothcats.com/foraging" title="Part-Time Work" data-manual>
+        <li><a href="https://mothcats.com/foraging" title="Part-Time Work" data-cooldown="60" data-max="4" data-period="week">
           <span class="emoji" aria-hidden="true">🧺</span>Part-Time Work</a></li>
-        <li><a href="#" title="Eggs" data-hide-if-incomplete data-user-key="mothcats-username" data-user-url="https://mothcats.com/user/{user}/sublist/bbun">
+        <li><a href="#" title="Eggs" data-manual data-period="month" data-hide-if-incomplete data-user-key="mothcats-username" data-user-url="https://mothcats.com/user/{user}/sublist/bbun">
           <span class="emoji" aria-hidden="true">🥚</span>Eggs</a></li>
       </ul>
     </section>
