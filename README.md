@@ -28,5 +28,4 @@ If you wish to use this site but need a particular feature, feel free to request
 
 Features I’ve considered, and might add in the future or upon request:
 
-- Button to import/export your settings between browsers.
 - Fully customizable links and sections, and/or settings to add or remove particular ArtRPGs to suit your needs. These features are closely related.
