@@ -11,7 +11,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png" />
 <link rel="manifest" href="favicon/site.webmanifest" />
 <!-- end favicons -->
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/tiles.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/edit.css">
 <script>
   try {
     var t = localStorage.getItem("theme");
@@ -53,7 +56,7 @@
       <ul class="dailies"></ul>
     </section>
 
-    <!-- Filled by script.js with copies of the faded tiles -->
+    <!-- Filled by js/sort.js with copies of the faded tiles -->
     <details id="completed-group" class="completed" hidden>
       <summary>Completed <span id="completed-count"></span></summary>
       <div id="completed-sections"></div>
@@ -146,6 +149,6 @@
     <p class="settings-note">Image links must start with <code>https://</code>. To copy one, right-click the image and choose Copy Image Address. On a phone, press and hold the image. If a box turns red, check that the link starts with <code>https://</code> and is copied in full.</p>
   </div>
 </main>
-<script src="script.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
