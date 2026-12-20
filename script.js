@@ -66,7 +66,11 @@
       { id: "cradle", label: "Cradle", path: "/cradle",
         img: "/images/data/dailies/10-image.png" },
       { id: "sachet", label: "Sachet", path: "/dailies/7",
-        img: "/images/data/dailies/7-image.png" }
+        img: "/images/data/dailies/7-image.png" },
+      { id: "slots", label: "Slots", path: "/shops/15",
+        img: "/images/data/items/fUuEu2sriP382-image.png" },
+      { id: "cheese-sugar", label: "Cheese & Sugar", path: "/shops/13",
+        img: "/images/data/items/VQzFjWDhTS371-image.png", period: "week" }
     ] },
     { id: "mothcats", base: "https://mothcats.com", tiles: [
       { id: "amity-park", label: "Amity Park", path: "/amitypark", emoji: "🌳" },
