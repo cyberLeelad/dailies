@@ -136,7 +136,7 @@
       <div id="succ-rows"></div>
       <button id="succ-add" type="button" class="add">+ Add character</button>
     </details>
-    
+
     <section class="settings">
       <h2>Baobears</h2>
       <p class="settings-note">Paste an image link to use for the My Baobears tile. Leave it blank to keep the default.</p>
@@ -158,9 +158,24 @@
     
     <details class="settings collapsible" open>
       <summary><h2>Mothcats</h2></summary>
-      <p class="settings-note">Type your Bumblebun’s name, then paste its ID. The ID is the part of its page link after <code>/character/</code>, for example <code>BBUN-217</code>. Each Bumblebun gets an Eggs tile, labeled with the name once you add one. Paste an image link in the third box for a custom egg. Otherwise the tile shows 🥚.</p>
+      <p class="settings-note">Each Bumblebun gets an Eggs tile, labeled with its name. To add one by hand, type its name, then paste its ID. The ID is the part of its page link after <code>/character/</code>, for example <code>BBUN-217</code>. Paste an image link in the third box for a custom egg. Otherwise the tile shows 🥚.</p>
       <div id="moth-rows"></div>
       <button id="moth-add" type="button" class="add">+ Add Bumblebun</button>
+      <button id="moth-import-open" type="button" class="add" aria-expanded="false" aria-controls="moth-import-panel">Import Bumblebuns</button>
+      <div id="moth-import-panel" hidden>
+        <div class="settings-row">
+          <label for="moth-username">Username</label>
+          <input id="moth-username" placeholder="Your Mothcats username" aria-label="Mothcats username" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="backup-status">Your username is only used to build the link below. It is not saved.</p>
+        <p class="backup-status">1. Enter your username.<br>2. Press the button to open your Bumblebuns page in a new tab.<br>3. Select everything on that page and copy it.<br>4. Come back here, paste it in the box, and press Import.<br>Bumblebuns already in your list are left alone, so your egg images stay.</p>
+        <div id="moth-step2" hidden>
+          <button id="moth-open-page" type="button" class="add">Open your Bumblebuns page</button>
+          <textarea id="moth-paste" rows="3" placeholder="Paste your Bumblebuns page here" aria-label="Pasted Bumblebuns page text"></textarea>
+          <button id="moth-import" type="button" class="add">Import</button>
+        </div>
+      </div>
+      <p id="moth-import-status" class="backup-status" role="status"></p>
     </details>
 
     <section class="settings">

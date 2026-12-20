@@ -179,6 +179,28 @@
         chars = sanitizeChars(raw);
         save();
         return chars.length;
+      },
+      // Add entries whose ID isn't in the list yet; existing entries are left alone
+      // (a blank name gets filled in). Returns how many were added.
+      merge: function (items) {
+        var have = {};
+        chars.forEach(function (c) { have[clean(c.id).toUpperCase()] = c; });
+        var added = 0;
+        items.forEach(function (it) {
+          var existing = have[it.id];
+          if (existing) {
+            if (!existing.name) existing.name = it.name;
+            return;
+          }
+          var c = { name: it.name, id: it.id, image: "" };
+          chars.push(c);
+          have[it.id] = c;
+          added++;
+        });
+        save();
+        renderRows();
+        renderTiles();
+        return added;
       }
     };
   }
@@ -198,6 +220,72 @@
   });
   var lists = [succ, moth];
 
+  // Import Bumblebuns: paste the text of your Mothcats Bumblebuns page. Each one
+  // shows up as "BBUN-782: Eve". The "Thumbnail for" line keeps the real
+  // capitalization (the other line can be ALL CAPS on mobile), so its name wins.
+  function parseBumblebuns(text) {
+    var found = {};
+    var order = [];
+    text.split(/\r?\n/).forEach(function (line) {
+      var m = /(BBUN-\d+):\s*(.+?)\s*$/i.exec(line);
+      if (!m) return;
+      var id = m[1].toUpperCase();
+      var name = m[2].slice(0, 40);
+      var thumb = /Thumbnail for/i.test(line);
+      if (!found[id]) {
+        found[id] = { id: id, name: name, thumb: thumb };
+        order.push(id);
+      } else if (thumb && !found[id].thumb) {
+        found[id].name = name;
+        found[id].thumb = true;
+      }
+    });
+    return order.map(function (id) { return found[id]; });
+  }
+
+  var mothPanel = document.getElementById("moth-import-panel");
+  var mothOpenBtn = document.getElementById("moth-import-open");
+  var mothUser = document.getElementById("moth-username");
+  var mothStep2 = document.getElementById("moth-step2");
+  var mothPaste = document.getElementById("moth-paste");
+  var mothStatus = document.getElementById("moth-import-status");
+
+  mothOpenBtn.addEventListener("click", function () {
+    mothPanel.hidden = !mothPanel.hidden;
+    mothOpenBtn.setAttribute("aria-expanded", String(!mothPanel.hidden));
+    if (!mothPanel.hidden) mothUser.focus();
+  });
+
+  // The username is never saved: it only builds the link, and is cleared after import.
+  mothUser.addEventListener("input", function () {
+    mothStep2.hidden = !mothUser.value.trim();
+  });
+
+  document.getElementById("moth-open-page").addEventListener("click", function () {
+    var user = mothUser.value.trim();
+    if (!user) return;
+    window.open(
+      "https://mothcats.com/user/" + encodeURIComponent(user) + "/sublist/bbun",
+      "_blank", "noopener"
+    );
+  });
+
+  document.getElementById("moth-import").addEventListener("click", function () {
+    var items = parseBumblebuns(mothPaste.value);
+    if (!items.length) {
+      mothStatus.textContent = "Couldn’t find any Bumblebuns in that text. Use Select All on your Bumblebuns page, copy, and paste it here.";
+      return;
+    }
+    var added = moth.merge(items);
+    var skipped = items.length - added;
+    mothStatus.textContent = "Added " + added + " new" +
+      (skipped ? ", " + skipped + " already in your list" : "") + ".";
+    mothPaste.value = "";
+    mothUser.value = "";
+    mothStep2.hidden = true;
+    mothPanel.hidden = true;
+    mothOpenBtn.setAttribute("aria-expanded", "false");
+  });
   // Featured Pet (CupidCats) uses a saved URL and hides until it is set.
   function updateTiles() {
     document.querySelectorAll("a[data-url-key]").forEach(function (a) {
