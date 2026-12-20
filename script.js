@@ -1,5 +1,4 @@
 (function () {
-  var TODO_MAX = 10; // merge leftovers into a "To do" group at this many tiles or fewer
   var ZONES = {
     succubuns: "America/New_York",
     baobears:  "UTC",
@@ -658,39 +657,47 @@
   }
 
   // ---- Sorting -----------------------------------------------------------
-  // Start the day in the site groups. Once TODO_MAX or fewer tiles are left, the
-  // leftovers are copied into one "To do" group at the top and hidden from their
-  // site groups; faded tiles stay where they were. This only runs on load and on
-  // coming back to the page, so tiles never jump around while you're looking.
-  var todoSection = document.getElementById("todo-group");
-  var todoList = document.getElementById("todo-list");
+  // Ready tiles stay in their site sections. Faded tiles are hidden there and
+  // repeated in the same sections inside the collapsed "Completed" area. The
+  // original tiles stay the source of truth; the completed copies are rebuilt
+  // each time. This only runs on load and on coming back to the page, so tiles
+  // never jump around while you're looking.
+  var completedGroup = document.getElementById("completed-group");
+  var completedSections = document.getElementById("completed-sections");
+  var completedCount = document.getElementById("completed-count");
 
   function sortTiles() {
     updateDone();
-    todoList.innerHTML = "";
-    var originals = document.querySelectorAll("#dailies-view section:not(#todo-group) .dailies li");
-    var pending = [];
-    originals.forEach(function (li) {
-      li.classList.remove("merged");
-      var a = li.querySelector("a");
-      if (li.hidden || !a || a.classList.contains("done")) return;
-      pending.push(li);
-    });
-    if (pending.length && pending.length <= TODO_MAX) {
-      pending.forEach(function (li) {
-        todoList.appendChild(li.cloneNode(true));
-        li.classList.add("merged");
+    completedSections.innerHTML = "";
+    var total = 0;
+    document.querySelectorAll("#dailies-view > section").forEach(function (s) {
+      var ready = 0;
+      var doneItems = [];
+      s.querySelectorAll(".dailies li").forEach(function (li) {
+        li.classList.remove("merged");
+        var a = li.querySelector("a");
+        if (li.hidden || !a) return;
+        if (a.classList.contains("done")) doneItems.push(li);
+        else ready++;
       });
-      todoSection.hidden = false;
-    } else {
-      todoSection.hidden = true;
-    }
-    document.querySelectorAll("#dailies-view section:not(#todo-group)").forEach(function (s) {
-      var any = Array.prototype.some.call(s.querySelectorAll(".dailies li"), function (li) {
-        return !li.hidden && !li.classList.contains("merged");
-      });
-      s.classList.toggle("group-empty", !any);
+      if (doneItems.length) {
+        var copy = document.createElement("section");
+        copy.appendChild(s.querySelector("h2").cloneNode(true));
+        var ul = document.createElement("ul");
+        ul.className = "dailies";
+        doneItems.forEach(function (li) {
+          ul.appendChild(li.cloneNode(true));
+          li.classList.add("merged");
+        });
+        copy.appendChild(ul);
+        completedSections.appendChild(copy);
+        total += doneItems.length;
+      }
+      s.classList.toggle("group-empty", ready === 0);
     });
+    completedCount.textContent = "(" + total + ")";
+    completedGroup.hidden = total === 0;
+    updateResets();
     updateDone();
   }
 

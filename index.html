@@ -28,12 +28,6 @@
 
   <div id="dailies-view">
 
-    <!-- Filled by script.js once 10 or fewer tiles are left -->
-    <section id="todo-group" hidden>
-      <h2>To do</h2>
-      <ul class="dailies" id="todo-list"></ul>
-    </section>
-
     <section>
       <h2>Succubuns <span class="reset-note" data-reset="succubuns"></span></h2>
       <ul class="dailies">
@@ -113,6 +107,12 @@
           <span class="emoji" aria-hidden="true">🎁</span>Rosey's Sledvent</a></li>
       </ul>
     </section>
+
+    <!-- Filled by script.js with copies of the faded tiles -->
+    <details id="completed-group" class="completed" hidden>
+      <summary>Completed <span id="completed-count"></span></summary>
+      <div id="completed-sections"></div>
+    </details>
   </div>
 
   <div id="settings-view" hidden>
