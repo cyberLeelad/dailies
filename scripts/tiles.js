@@ -97,3 +97,20 @@ export function initImages() {
   });
   updateImages();
 }
+
+// Link boxes in settings: a saved https URL sets the tile's link
+export function initUrlInputs() {
+  document.querySelectorAll("input[data-url-key]").forEach(function (input) {
+    input.value = read(input.dataset.urlKey);
+    input.addEventListener("input", function () {
+      var v = input.value.trim();
+      if (v === "" || validUrl(v)) {
+        input.removeAttribute("aria-invalid");
+        write(input.dataset.urlKey, v);
+        updateTiles();
+      } else {
+        input.setAttribute("aria-invalid", "true");
+      }
+    });
+  });
+}

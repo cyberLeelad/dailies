@@ -1,7 +1,7 @@
 // Entry point. The order below matters: tiles must exist before the character
 // lists find their placeholders, and everything is in place before the first sort.
 
-import { renderBuiltins, updateTiles, initImages } from "./tiles.js";
+import { renderBuiltins, updateTiles, initImage, initUrlInputs } from "./tiles.js";
 import { initCharacters } from "./characters.js";
 import { initSettings } from "./settings.js";
 import { initTimeZone } from "./time.js";
@@ -12,6 +12,7 @@ import { initEdit, addEditButtons } from "./edit.js";
 renderBuiltins();
 initCharacters();
 updateTiles();
+initUrlInputs();
 initImages();
 initSettings();
 initTimeZone();
