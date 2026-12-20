@@ -173,6 +173,20 @@
       updateTiles();
     });
   });
+  // Settings inputs: URL boxes (Featured Pet)
+  document.querySelectorAll("input[data-url-key]").forEach(function (input) {
+    input.value = read(input.dataset.urlKey);
+    input.addEventListener("input", function () {
+      var v = input.value.trim();
+      if (v === "" || validUrl(v)) {
+        input.removeAttribute("aria-invalid");
+        write(input.dataset.urlKey, v);
+        updateTiles();
+      } else {
+        input.setAttribute("aria-invalid", "true");
+      }
+    });
+  });
   updateTiles();
 
   // Tile images: a saved https URL replaces the default; clearing it restores the default
