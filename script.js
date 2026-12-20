@@ -389,6 +389,7 @@
   // ---- Tile states -------------------------------------------------------
   // Each tile has a "kind", set by attributes in index.html:
   //   (none)          fades when clicked
+  //   data-check      fades when clicked, and also has a ✓ button to undo it
   //   data-manual     fades only when its ✓ button is pressed
   //   data-counter=N  shows a number badge; each tap adds one; fades at N
   //   data-cooldown=M (minutes) with data-max=N: fades when clicked, comes back
@@ -516,13 +517,13 @@
     }
     updateDone();
   }
-
+  
   function addChecks() {
     document.querySelectorAll("#dailies-view .dailies li").forEach(function (li) {
       var a = li.querySelector("a");
       if (!a || li.querySelector(".check") || !tileZone(a)) return;
       var kind = kindOf(a);
-      if (kind !== "manual" && kind !== "counter") return;
+      if (kind !== "manual" && kind !== "counter" && !a.hasAttribute("data-check")) return;
       var b = document.createElement("button");
       b.type = "button";
       b.className = kind === "counter" ? "check counter" : "check";
