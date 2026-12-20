@@ -103,6 +103,7 @@ section,
   image-rendering: pixelated;   /* keeps pixel art crisp when enlarged */
   margin-bottom: 0.3rem;
 }
+.dailies img.smooth { image-rendering: auto; }
 .dailies .emoji {
   display: flex;
   align-items: center;

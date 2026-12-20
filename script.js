@@ -1,6 +1,4 @@
 (function () {
-  var SUCC_KEY = "succubuns-chars";
-  var PETS_IMG = "https://succubuns.com/images/data/items/i4MGnqrQEs419-image.png";
   var TODO_MAX = 10; // merge leftovers into a "To do" group at this many tiles or fewer
   var ZONES = {
     succubuns: "America/New_York",
@@ -33,43 +31,19 @@
   function clean(v) {
     return (v || "").trim().replace(/[^A-Za-z0-9_-]/g, "");
   }
-  function loadChars() {
-    try {
-      var list = JSON.parse(localStorage.getItem(SUCC_KEY) || "[]");
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-  }
-  function saveChars(list) {
-    try { localStorage.setItem(SUCC_KEY, JSON.stringify(list)); } catch (e) {}
-  }
 
-  // Succubuns: a saved list of { name, id, image } entries
-  var chars = loadChars();
-  var rowsEl = document.getElementById("succ-rows");
-  var slot = document.querySelector("[data-succ-slot]");
-
-  function renderTiles() {
-    document.querySelectorAll("li.succ-generated").forEach(function (li) { li.remove(); });
-    chars.forEach(function (c) {
-      var id = clean(c.id);
-      if (!id) return;
-      var name = (c.name || "").trim();
-      var label = name ? name + "’s Pets" : "Pets";
-      var li = document.createElement("li");
-      li.className = "succ-generated";
-      var a = document.createElement("a");
-      a.href = "https://succubuns.com/character/" + encodeURIComponent(id) + "/menagerie";
-      a.title = label;
-      var img = document.createElement("img");
-      img.loading = "lazy";
-      img.src = c.image && validUrl(c.image) ? c.image : PETS_IMG;
-      img.alt = "";
-      a.appendChild(img);
-      a.appendChild(document.createTextNode(label));
-      li.appendChild(a);
-      slot.parentNode.insertBefore(li, slot);
-    });
-    updateDone();
+  // Character lists (Succubuns Pets, Mothcats Eggs): each is a saved list of
+  // { name, id, image } entries that makes one tile per character.
+  function sanitizeChars(raw) {
+    return (Array.isArray(raw) ? raw : []).map(function (c) {
+      c = c || {};
+      var image = typeof c.image === "string" ? c.image.trim() : "";
+      return {
+        name: typeof c.name === "string" ? c.name.trim().slice(0, 40) : "",
+        id: typeof c.id === "string" ? clean(c.id) : "",
+        image: image && validUrl(image) ? image : ""
+      };
+    }).filter(function (c) { return c.name || c.id || c.image; });
   }
 
   function makeInput(placeholder, label, value) {
@@ -82,71 +56,149 @@
     return input;
   }
 
-  function renderRows() {
-    rowsEl.innerHTML = "";
-    chars.forEach(function (c) {
-      var row = document.createElement("div");
-      row.className = "settings-row";
-      var nameInput = makeInput("Name", "Character name", c.name || "");
-      var idInput = makeInput("Character ID", "Character ID", c.id || "");
-      var imageInput = makeInput("Image URL (optional)", "Character image URL", c.image || "");
-      var remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "remove";
-      remove.textContent = "×";
-      remove.setAttribute("aria-label", "Remove character");
+  function createCharList(cfg) {
+    var rowsEl = document.querySelector(cfg.rows);
+    var slot = document.querySelector(cfg.slot);
+    var chars = load();
 
-      nameInput.addEventListener("input", function () {
-        c.name = nameInput.value.trim().slice(0, 40);
-        saveChars(chars);
-        renderTiles();
+    function load() {
+      try {
+        var list = JSON.parse(localStorage.getItem(cfg.key) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+    function save() {
+      try { localStorage.setItem(cfg.key, JSON.stringify(chars)); } catch (e) {}
+    }
+
+    function renderTiles() {
+      slot.parentNode.querySelectorAll('li[data-list="' + cfg.key + '"]').forEach(function (li) {
+        li.remove();
       });
-      idInput.addEventListener("input", function () {
-        c.id = clean(idInput.value);
-        idInput.value = c.id;
-        saveChars(chars);
-        renderTiles();
-      });
-      imageInput.addEventListener("input", function () {
-        var v = imageInput.value.trim();
-        if (v === "" || validUrl(v)) {
-          imageInput.removeAttribute("aria-invalid");
-          c.image = v;
-          saveChars(chars);
-          renderTiles();
+      chars.forEach(function (c) {
+        var id = clean(c.id);
+        if (!id) return;
+        var name = (c.name || "").trim();
+        var label = name ? name + "’s " + cfg.noun : cfg.noun;
+        var li = document.createElement("li");
+        li.dataset.list = cfg.key;
+        var a = document.createElement("a");
+        a.href = "https://" + cfg.host + "/character/" + encodeURIComponent(id) + "/" + cfg.page;
+        a.title = label;
+        Object.keys(cfg.attrs || {}).forEach(function (k) { a.setAttribute(k, cfg.attrs[k]); });
+        var custom = c.image && validUrl(c.image);
+        if (custom || !cfg.emoji) {
+          var img = document.createElement("img");
+          img.loading = "lazy";
+          img.src = custom ? c.image : cfg.defaultImage;
+          img.alt = "";
+          if (custom && cfg.smooth) img.className = "smooth";
+          a.appendChild(img);
         } else {
-          imageInput.setAttribute("aria-invalid", "true");
+          var em = document.createElement("span");
+          em.className = "emoji";
+          em.setAttribute("aria-hidden", "true");
+          em.textContent = cfg.emoji;
+          a.appendChild(em);
         }
+        a.appendChild(document.createTextNode(label));
+        li.appendChild(a);
+        slot.parentNode.insertBefore(li, slot);
       });
-      remove.addEventListener("click", function () {
-        var i = chars.indexOf(c);
-        if (i > -1) chars.splice(i, 1);
-        saveChars(chars);
-        renderRows();
-        renderTiles();
-      });
+      updateDone();
+    }
 
-      row.appendChild(nameInput);
-      row.appendChild(idInput);
-      row.appendChild(imageInput);
-      row.appendChild(remove);
-      rowsEl.appendChild(row);
+    function renderRows() {
+      rowsEl.innerHTML = "";
+      chars.forEach(function (c) {
+        var row = document.createElement("div");
+        row.className = "settings-row";
+        var nameInput = makeInput("Name", "Character name", c.name || "");
+        var idInput = makeInput("Character ID", "Character ID", c.id || "");
+        var imageInput = makeInput("Image URL (optional)", "Character image URL", c.image || "");
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Remove character");
+
+        nameInput.addEventListener("input", function () {
+          c.name = nameInput.value.trim().slice(0, 40);
+          save();
+          renderTiles();
+        });
+        idInput.addEventListener("input", function () {
+          c.id = clean(idInput.value);
+          idInput.value = c.id;
+          save();
+          renderTiles();
+        });
+        imageInput.addEventListener("input", function () {
+          var v = imageInput.value.trim();
+          if (v === "" || validUrl(v)) {
+            imageInput.removeAttribute("aria-invalid");
+            c.image = v;
+            save();
+            renderTiles();
+          } else {
+            imageInput.setAttribute("aria-invalid", "true");
+          }
+        });
+        remove.addEventListener("click", function () {
+          var i = chars.indexOf(c);
+          if (i > -1) chars.splice(i, 1);
+          save();
+          renderRows();
+          renderTiles();
+        });
+
+        row.appendChild(nameInput);
+        row.appendChild(idInput);
+        row.appendChild(imageInput);
+        row.appendChild(remove);
+        rowsEl.appendChild(row);
+      });
+    }
+
+    document.querySelector(cfg.add).addEventListener("click", function () {
+      chars.push({ name: "", id: "" });
+      save();
+      renderRows();
+      var inputs = rowsEl.lastElementChild ? rowsEl.lastElementChild.querySelectorAll("input") : [];
+      if (inputs.length) inputs[0].focus();
     });
+
+    renderRows();
+    renderTiles();
+
+    return {
+      key: cfg.key,
+      load: load,
+      // Used by import: sanitize, save, and return how many were kept
+      replace: function (raw) {
+        chars = sanitizeChars(raw);
+        save();
+        return chars.length;
+      }
+    };
   }
 
-  document.getElementById("succ-add").addEventListener("click", function () {
-    chars.push({ name: "", id: "" });
-    saveChars(chars);
-    renderRows();
-    var inputs = rowsEl.lastElementChild ? rowsEl.lastElementChild.querySelectorAll("input") : [];
-    if (inputs.length) inputs[0].focus();
+  var succ = createCharList({
+    key: "succubuns-chars",
+    rows: "#succ-rows", slot: "[data-succ-slot]", add: "#succ-add",
+    host: "succubuns.com", page: "menagerie", noun: "Pets",
+    defaultImage: "https://succubuns.com/images/data/items/i4MGnqrQEs419-image.png"
   });
+  var moth = createCharList({
+    key: "mothcats-bbuns",
+    rows: "#moth-rows", slot: "[data-moth-slot]", add: "#moth-add",
+    host: "mothcats.com", page: "drops", noun: "Eggs",
+    emoji: "🥚", smooth: true,
+    attrs: { "data-period": "month" }
+  });
+  var lists = [succ, moth];
 
-  renderRows();
-  renderTiles();
-
-  // Tiles whose links depend on saved settings. Featured Pet (CupidCats) uses a saved
-  // URL; Eggs (Mothcats) builds its link from a saved username. Both hide until set.
+  // Featured Pet (CupidCats) uses a saved URL and hides until it is set.
   function updateTiles() {
     document.querySelectorAll("a[data-url-key]").forEach(function (a) {
       var url = read(a.dataset.urlKey).trim();
@@ -156,37 +208,7 @@
         a.closest("li").hidden = !complete;
       }
     });
-    document.querySelectorAll("a[data-user-key]").forEach(function (a) {
-      var user = read(a.dataset.userKey).trim();
-      if (user) a.href = a.dataset.userUrl.replace("{user}", encodeURIComponent(user));
-      if (a.hasAttribute("data-hide-if-incomplete")) {
-        a.closest("li").hidden = !user;
-      }
-    });
   }
-
-  // Settings inputs: username boxes
-  document.querySelectorAll("input[data-user-key]").forEach(function (input) {
-    input.value = read(input.dataset.userKey);
-    input.addEventListener("input", function () {
-      write(input.dataset.userKey, input.value.trim().slice(0, 40));
-      updateTiles();
-    });
-  });
-  // Settings inputs: URL boxes (Featured Pet)
-  document.querySelectorAll("input[data-url-key]").forEach(function (input) {
-    input.value = read(input.dataset.urlKey);
-    input.addEventListener("input", function () {
-      var v = input.value.trim();
-      if (v === "" || validUrl(v)) {
-        input.removeAttribute("aria-invalid");
-        write(input.dataset.urlKey, v);
-        updateTiles();
-      } else {
-        input.setAttribute("aria-invalid", "true");
-      }
-    });
-  });
   updateTiles();
 
   // Tile images: a saved https URL replaces the default; clearing it restores the default
@@ -222,12 +244,13 @@
   });
 
   // Export / import settings
-  var BACKUP_KEYS = ["cupidcats-pet-url", "img-baobears-tile", "img-cupidcats-featured", "mothcats-username"];
+  var BACKUP_KEYS = ["cupidcats-pet-url", "img-baobears-tile", "img-cupidcats-featured"];
   var backupText = document.getElementById("backup-text");
   var backupStatus = document.getElementById("backup-status");
 
   function buildBackup() {
-    var settings = { "succubuns-chars": loadChars() };
+    var settings = {};
+    lists.forEach(function (l) { settings[l.key] = l.load(); });
     BACKUP_KEYS.forEach(function (k) { settings[k] = read(k).trim(); });
     return JSON.stringify({ version: 1, settings: settings }, null, 2);
   }
@@ -255,23 +278,13 @@
     }
     if (!confirm("Replace your current settings with this backup?")) return;
     var s = data.settings;
-    var raw = Array.isArray(s["succubuns-chars"]) ? s["succubuns-chars"] : [];
-    var list = raw.map(function (c) {
-      c = c || {};
-      var image = typeof c.image === "string" ? c.image.trim() : "";
-      return {
-        name: typeof c.name === "string" ? c.name.trim().slice(0, 40) : "",
-        id: typeof c.id === "string" ? clean(c.id) : "",
-        image: image && validUrl(image) ? image : ""
-      };
-    }).filter(function (c) { return c.name || c.id || c.image; });
-    saveChars(list);
+    var total = 0;
+    lists.forEach(function (l) { total += l.replace(s[l.key]); });
     BACKUP_KEYS.forEach(function (k) {
       var v = typeof s[k] === "string" ? s[k].trim() : "";
-      if (k === "mothcats-username") { write(k, v.slice(0, 40)); return; }
       write(k, v && validUrl(v) ? v : "");
     });
-    backupStatus.textContent = "Imported " + list.length + " character(s). Reloading…";
+    backupStatus.textContent = "Imported " + total + " character(s). Reloading…";
     setTimeout(function () { location.reload(); }, 800);
   });
 
