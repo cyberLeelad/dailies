@@ -665,6 +665,12 @@
   var completedGroup = document.getElementById("completed-group");
   var completedSections = document.getElementById("completed-sections");
   var completedCount = document.getElementById("completed-count");
+  
+  // Remember whether Completed was left open
+  completedGroup.open = read("completed-open") === "1";
+  completedGroup.addEventListener("toggle", function () {
+    write("completed-open", completedGroup.open ? "1" : "");
+  });
 
   function sortTiles() {
     updateDone();
