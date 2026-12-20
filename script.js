@@ -5,15 +5,135 @@
     cupidcats: "America/Chicago",
     mothcats:  "America/Chicago"
   };
-  var HOST_ZONES = {
-    "succubuns.com": ZONES.succubuns,
-    "baobears.com": ZONES.baobears,
-    "cupidcats.online": ZONES.cupidcats,
-    "mothcats.com": ZONES.mothcats
-  };
+
+  // Built-in tiles. Each site's tiles render in this order. A tile's ID only has
+  // to be unique within its site; saved done/counter state is keyed by "site:id",
+  // so don't rename an ID without a reason. Paths are relative to the site's base.
+  //   img / emoji   the tile image (an emoji replaces the image)
+  //   imageKey      a saved image URL (from settings) overrides img
+  //   urlKey        the link comes from a saved setting; the tile stays hidden until set
+  //   slot          a hidden placeholder where a character list inserts its tiles
+  //   period, check, manual, counter, cooldown, max: see "Tile states" below
+  var SITES = [
+    { id: "succubuns", base: "https://succubuns.com", tiles: [
+      { id: "slots", label: "Slots", path: "/info/slots",
+        img: "/images/data/items/6-image.png", period: "week" },
+      { id: "roulette", label: "Roulette", path: "/info/roulette",
+        img: "/images/data/items/7-image.png", period: "month" },
+      { id: "church", label: "Church of Sulfur", path: "/info/idol-worship",
+        img: "/images/data/items/30-image.png" },
+      { id: "pillow-pile", label: "Pillow Pile", path: "/shops/donation-shop",
+        img: "/images/data/items/19-image.png" },
+      { id: "errands", label: "Errands", path: "/errands",
+        img: "/images/data/items/193-image.png", check: true },
+      { slot: "succubuns-chars" },
+      { id: "cherubmas", label: "Cherubmas", path: "/shops/28",
+        img: "/images/data/prompts/312-image.png" }
+    ] },
+    { id: "baobears", base: "https://baobears.com", tiles: [
+      { id: "my-baobears", label: "My Baobears", path: "/characters",
+        img: "/files/bao_news.png", imageKey: "img-baobears-tile" },
+      { id: "beans", label: "Beans", path: "/dailies/1",
+        img: "/images/data/dailies/1-image.png" },
+      { id: "dumplings", label: "Dumplings", path: "/dailies/2",
+        img: "/images/data/dailies/2-image.png" },
+      { id: "baoquest", label: "BaoQuest", path: "/dailies/6",
+        img: "/images/data/dailies/6-image.png" },
+      { id: "konpeito", label: "Konpeito", path: "/dailies/10",
+        img: "/images/data/dailies/10-image.png" },
+      { id: "random-berry", label: "Random Berry", title: "Rosebeary’s Bistro (Random Berry)",
+        path: "/shops/1", img: "/images/data/shops/TyvG5JXYI51-image.png" },
+      { id: "random-pet", label: "Random Pet", title: "Challenge Shop (Random Pet)",
+        path: "/shops/10", img: "/images/data/shops/P7fuh46PRK10-image.png" }
+    ] },
+    { id: "cupidcats", base: "https://www.cupidcats.online", tiles: [
+      { id: "races", label: "Races", path: "/races",
+        img: "/images/data/currencies/KYNxeqX5Uy7-image.png", counter: 5 },
+      { id: "featured-pet", label: "Featured Pet", urlKey: "cupidcats-pet-url",
+        img: "/images/data/items/uWChVqHOJi386-image.png", imageKey: "img-cupidcats-featured" },
+      { id: "all-pets", label: "All Pets", path: "/pets",
+        img: "/images/data/pets/103z3yFNsik6C-image.PNG" },
+      { id: "expeditions", label: "Expeditions", path: "/expeditions",
+        img: "/images/data/items/6H9aiuk2Td140-image.png", cooldown: 60, max: 3 },
+      { id: "wheel", label: "Wheel of Fortune", path: "/dailies/11",
+        img: "/images/data/dailies/11-image.png" },
+      { id: "plinko", label: "Plinko", path: "/dailies/12",
+        img: "/images/data/dailies/12-image.png" },
+      { id: "heartbits", label: "Heartbits", path: "/dailies/1",
+        img: "/images/data/dailies/1-image.png" },
+      { id: "cradle-altar", label: "Cradle Altar", path: "/dailies/10",
+        img: "/images/data/dailies/10-button-image.png" },
+      { id: "cradle", label: "Cradle", path: "/cradle",
+        img: "/images/data/dailies/10-image.png" },
+      { id: "sachet", label: "Sachet", path: "/dailies/7",
+        img: "/images/data/dailies/7-image.png" }
+    ] },
+    { id: "mothcats", base: "https://mothcats.com", tiles: [
+      { id: "amity-park", label: "Amity Park", path: "/amitypark", emoji: "🌳" },
+      { id: "honey-tree", label: "Honey Tree", path: "/shops/donation-shop", emoji: "🐝" },
+      { id: "part-time-work", label: "Part-Time Work", path: "/foraging", emoji: "🧺",
+        cooldown: 60, max: 4, period: "week" },
+      { slot: "mothcats-bbuns" },
+      { id: "sledvent", label: "Rosey's Sledvent", title: "Rosey’s Cozy Sledvent",
+        path: "/advent-calendars/6", emoji: "🎁" }
+    ] }
+  ];
+
+  function absUrl(base, p) {
+    return /^https?:\/\//.test(p) ? p : base + p;
+  }
+
+  function buildTile(site, t) {
+    var li = document.createElement("li");
+    if (t.slot) {
+      li.hidden = true;
+      li.dataset.slot = t.slot;
+      return li;
+    }
+    var a = document.createElement("a");
+    a.href = t.urlKey ? "#" : absUrl(site.base, t.path);
+    a.title = t.title || t.label;
+    a.dataset.tile = site.id + ":" + t.id;
+    a.dataset.site = site.id;
+    if (t.period) a.dataset.period = t.period;
+    if (t.check) a.setAttribute("data-check", "");
+    if (t.manual) a.setAttribute("data-manual", "");
+    if (t.counter) a.dataset.counter = t.counter;
+    if (t.cooldown) {
+      a.dataset.cooldown = t.cooldown;
+      a.dataset.max = t.max;
+    }
+    if (t.urlKey) {
+      a.dataset.urlKey = t.urlKey;
+      a.setAttribute("data-hide-if-incomplete", "");
+    }
+    if (t.emoji) {
+      var em = document.createElement("span");
+      em.className = "emoji";
+      em.setAttribute("aria-hidden", "true");
+      em.textContent = t.emoji;
+      a.appendChild(em);
+    } else {
+      var img = document.createElement("img");
+      img.loading = "lazy";
+      if (t.imageKey) img.dataset.imageKey = t.imageKey;
+      img.src = absUrl(site.base, t.img);
+      img.alt = "";
+      a.appendChild(img);
+    }
+    a.appendChild(document.createTextNode(t.label));
+    li.appendChild(a);
+    return li;
+  }
 
   var dailiesView = document.getElementById("dailies-view");
   var settingsView = document.getElementById("settings-view");
+
+  SITES.forEach(function (site) {
+    var list = document.querySelector('#dailies-view > section[data-site="' + site.id + '"] .dailies');
+    if (!list) return;
+    site.tiles.forEach(function (t) { list.appendChild(buildTile(site, t)); });
+  });
 
   function read(key) {
     try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
@@ -84,6 +204,8 @@
         var a = document.createElement("a");
         a.href = "https://" + cfg.host + "/character/" + encodeURIComponent(id) + "/" + cfg.page;
         a.title = label;
+        a.dataset.tile = cfg.key + ":" + id;
+        a.dataset.site = cfg.site;
         Object.keys(cfg.attrs || {}).forEach(function (k) { a.setAttribute(k, cfg.attrs[k]); });
         var custom = c.image && validUrl(c.image);
         if (custom || !cfg.emoji) {
@@ -205,14 +327,14 @@
   }
 
   var succ = createCharList({
-    key: "succubuns-chars",
-    rows: "#succ-rows", slot: "[data-succ-slot]", add: "#succ-add",
+    key: "succubuns-chars", site: "succubuns",
+    rows: "#succ-rows", slot: '[data-slot="succubuns-chars"]', add: "#succ-add",
     host: "succubuns.com", page: "menagerie", noun: "Pets",
     defaultImage: "https://succubuns.com/images/data/items/i4MGnqrQEs419-image.png"
   });
   var moth = createCharList({
-    key: "mothcats-bbuns",
-    rows: "#moth-rows", slot: "[data-moth-slot]", add: "#moth-add",
+    key: "mothcats-bbuns", site: "mothcats",
+    rows: "#moth-rows", slot: '[data-slot="mothcats-bbuns"]', add: "#moth-add",
     host: "mothcats.com", page: "drops", noun: "Eggs",
     emoji: "🥚", smooth: true,
     attrs: { "data-period": "month" }
@@ -514,14 +636,8 @@
   function periodOf(a) {
     return a.dataset.period || "day";
   }
-  function zoneFor(section) {
-    var h = section.querySelector("h2");
-    var name = h && h.firstChild ? h.firstChild.textContent : "";
-    return ZONES[name.trim().toLowerCase()] || null;
-  }
   function tileZone(a) {
-    var host = a.hostname.replace(/^www\./, "");
-    return HOST_ZONES[host] || zoneFor(a.closest("section"));
+    return ZONES[a.dataset.site] || null;
   }
   function isManual(a) {
     return a.hasAttribute("data-manual");
@@ -535,7 +651,7 @@
 
   // Counter and cooldown tiles keep { p: period label, n: count, t: last click time }
   function stateKey(a) {
-    return (kindOf(a) === "counter" ? "cnt:" : "cd:") + a.href;
+    return (kindOf(a) === "counter" ? "cnt:" : "cd:") + a.dataset.tile;
   }
   function stateOf(a, tz) {
     var cur = stampFor(tz, periodOf(a));
@@ -559,7 +675,7 @@
       var wait = (+a.dataset.cooldown || 60) * 60000;
       return s.n > 0 && Date.now() - s.t < wait;
     }
-    return read("done:" + a.href) === stampFor(tz, periodOf(a));
+    return read("done:" + a.dataset.tile) === stampFor(tz, periodOf(a));
   }
 
   // Remove old "done:" markers. Labels are compared as strings: YYYY-MM-DD for
@@ -605,7 +721,7 @@
     if (!tz) return;
     var kind = kindOf(a);
     if (kind === "simple") {
-      write("done:" + a.href, stampFor(tz, periodOf(a)));
+      write("done:" + a.dataset.tile, stampFor(tz, periodOf(a)));
     } else if (kind === "cooldown") {
       if (isDone(a, tz)) return; // already faded: don't count it again
       var s = stateOf(a, tz);
@@ -649,11 +765,26 @@
         saveState(a, s);
       }
     } else {
-      var key = "done:" + a.href;
+      var key = "done:" + a.dataset.tile;
       var stamp = stampFor(tz, periodOf(a));
       write(key, read(key) === stamp ? "" : stamp);
     }
     updateDone();
+  }
+
+  // One-time: done, counter and cooldown state used to be saved under each tile's
+  // link. Copy it to the tile's ID instead. Safe to delete after you've loaded
+  // the page once on each device or browser you use.
+  function migrateState() {
+    if (read("state-ids")) return;
+    document.querySelectorAll("#dailies-view > section .dailies a").forEach(function (a) {
+      ["done:", "cnt:", "cd:"].forEach(function (p) {
+        var old = read(p + a.href);
+        if (old && !read(p + a.dataset.tile)) write(p + a.dataset.tile, old);
+        write(p + a.href, "");
+      });
+    });
+    write("state-ids", "1");
   }
 
   // ---- Sorting -----------------------------------------------------------
@@ -665,7 +796,7 @@
   var completedGroup = document.getElementById("completed-group");
   var completedSections = document.getElementById("completed-sections");
   var completedCount = document.getElementById("completed-count");
-  
+
   // Remember whether Completed was left open
   completedGroup.open = read("completed-open") === "1";
   completedGroup.addEventListener("toggle", function () {
@@ -719,6 +850,7 @@
   window.addEventListener("pageshow", sortTiles);
   // Cooldown tiles can come back while the page is open; fade them in place, no moving.
   setInterval(updateDone, 30000);
+  migrateState();
   sweepDone();
   addChecks();
   sortTiles();
