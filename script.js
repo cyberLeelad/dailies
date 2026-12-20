@@ -151,6 +151,55 @@
     return (v || "").trim().replace(/[^A-Za-z0-9_-]/g, "");
   }
 
+  // Hidden tiles: a saved list of tile IDs. Hidden tiles are gone from the page
+  // normally and shown faded in edit mode.
+  var HIDDEN_KEY = "hidden-tiles";
+
+  function hiddenIds() {
+    try {
+      var v = JSON.parse(read(HIDDEN_KEY) || "[]");
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function applyHidden() {
+    var ids = hiddenIds();
+    document.querySelectorAll("#dailies-view > section .dailies li").forEach(function (li) {
+      var a = li.querySelector("a");
+      if (!a) return;
+      var off = ids.indexOf(a.dataset.tile) > -1;
+      li.classList.toggle("off", off);
+      var b = li.querySelector(".hide-btn");
+      if (b) {
+        b.textContent = off ? "↺" : "✕";
+        b.setAttribute("aria-label", (off ? "Show " : "Hide ") + a.title);
+      }
+    });
+  }
+
+  function toggleHidden(btn) {
+    var a = btn.parentNode.querySelector("a");
+    if (!a) return;
+    var ids = hiddenIds();
+    var i = ids.indexOf(a.dataset.tile);
+    if (i > -1) ids.splice(i, 1);
+    else ids.push(a.dataset.tile);
+    write(HIDDEN_KEY, ids.length ? JSON.stringify(ids) : "");
+    applyHidden();
+  }
+
+  // Pets and Eggs tiles don't get a button yet (they're managed in settings)
+  function addEditButtons() {
+    document.querySelectorAll("#dailies-view > section .dailies li").forEach(function (li) {
+      if (!li.querySelector("a") || li.dataset.list || li.querySelector(".hide-btn")) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "hide-btn";
+      li.appendChild(b);
+    });
+    applyHidden();
+  }
+
   // Character lists (Succubuns Pets, Mothcats Eggs): each is a saved list of
   // { name, id, image } entries that makes one tile per character.
   function sanitizeChars(raw) {
@@ -461,7 +510,8 @@
     var settings = {};
     lists.forEach(function (l) { settings[l.key] = l.load(); });
     BACKUP_KEYS.forEach(function (k) { settings[k] = read(k).trim(); });
-    return JSON.stringify({ version: 1, settings: settings }, null, 2);
+    settings[HIDDEN_KEY] = hiddenIds();
+    return JSON.stringify({ version: 2, settings: settings }, null, 2);
   }
 
   document.getElementById("export-btn").addEventListener("click", function () {
@@ -481,7 +531,7 @@
   document.getElementById("import-btn").addEventListener("click", function () {
     var data = null;
     try { data = JSON.parse(backupText.value); } catch (e) {}
-    if (!data || data.version !== 1 || !data.settings || typeof data.settings !== "object") {
+    if (!data || (data.version !== 1 && data.version !== 2) || !data.settings || typeof data.settings !== "object") {
       backupStatus.textContent = "That doesn’t look like a settings backup.";
       return;
     }
@@ -493,6 +543,12 @@
       var v = typeof s[k] === "string" ? s[k].trim() : "";
       write(k, v && validUrl(v) ? v : "");
     });
+    if (Array.isArray(s[HIDDEN_KEY])) {
+      var ids = s[HIDDEN_KEY].filter(function (x) {
+        return typeof x === "string" && x.length <= 80;
+      }).slice(0, 500);
+      write(HIDDEN_KEY, ids.length ? JSON.stringify(ids) : "");
+    }
     backupStatus.textContent = "Imported " + total + " character(s). Reloading…";
     setTimeout(function () { location.reload(); }, 800);
   });
@@ -619,6 +675,8 @@
   // data-period="day" (default) | "week" (resets Sunday) | "month" (resets on the 1st)
   // All resets happen at midnight in the tile's site time zone.
 
+  var editing = false;
+
   function todayIn(tz) {
     return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
   }
@@ -700,7 +758,7 @@
       var tz = tileZone(a);
       if (!tz) return;
       var done = isDone(a, tz);
-      a.classList.toggle("done", done);
+      a.classList.toggle("done", done && !editing);
       var b = a.parentNode.querySelector(".check");
       if (!b) return;
       if (kindOf(a) === "counter") {
@@ -813,7 +871,7 @@
       s.querySelectorAll(".dailies li").forEach(function (li) {
         li.classList.remove("merged");
         var a = li.querySelector("a");
-        if (li.hidden || !a) return;
+        if (li.hidden || !a || li.classList.contains("off")) return;
         if (a.classList.contains("done")) doneItems.push(li);
         else ready++;
       });
@@ -830,7 +888,7 @@
         completedSections.appendChild(copy);
         total += doneItems.length;
       }
-      s.classList.toggle("group-empty", ready === 0);
+      s.classList.toggle("group-empty", !editing && ready === 0);
     });
     completedCount.textContent = "(" + total + ")";
     completedGroup.hidden = total === 0;
@@ -838,14 +896,23 @@
     updateDone();
   }
 
-  dailiesView.addEventListener("click", function (e) {
+    dailiesView.addEventListener("click", function (e) {
+    var h = e.target.closest(".hide-btn");
+    if (h) {
+      toggleHidden(h);
+      return;
+    }
+    if (editing) {
+      // In edit mode, tapping a tile doesn't open it
+      if (e.target.closest(".dailies a")) e.preventDefault();
+      return;
+    }
     var b = e.target.closest(".check");
     if (b) pressBadge(b);
     else markDone(e);
   });
-  dailiesView.addEventListener("auxclick", markDone);
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") sortTiles();
+  dailiesView.addEventListener("auxclick", function (e) {
+    if (!editing) markDone(e);
   });
   window.addEventListener("pageshow", sortTiles);
   // Cooldown tiles can come back while the page is open; fade them in place, no moving.
@@ -853,15 +920,28 @@
   migrateState();
   sweepDone();
   addChecks();
+  addEditButtons();
   sortTiles();
 
-  // Gear: switch between dailies and settings
+  // Gear: normal <-> edit mode. The Settings button in the edit bar opens the
+  // settings page; the gear takes you back to the normal view from either.
   var gear = document.getElementById("gear");
+  var editBar = document.getElementById("edit-bar");
+
+  function setMode(mode) {
+    editing = mode === "edit";
+    document.body.classList.toggle("editing", editing);
+    dailiesView.hidden = mode === "settings";
+    settingsView.hidden = mode !== "settings";
+    editBar.hidden = !editing;
+    gear.setAttribute("aria-expanded", String(mode !== "normal"));
+    sortTiles();
+  }
+
   gear.addEventListener("click", function () {
-    var showSettings = settingsView.hidden;
-    settingsView.hidden = !showSettings;
-    dailiesView.hidden = showSettings;
-    gear.setAttribute("aria-expanded", String(showSettings));
-    if (!showSettings) sortTiles();
+    setMode(editing || !settingsView.hidden ? "normal" : "edit");
+  });
+  document.getElementById("open-settings").addEventListener("click", function () {
+    setMode("settings");
   });
 })();

@@ -23,10 +23,15 @@
 <main>
   <header class="top">
     <h1>Dailies</h1>
-    <button id="gear" class="gear" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings-view">&#9881;</button>
+    <button id="gear" class="gear" type="button" aria-label="Settings" aria-expanded="false" aria-controls="edit-bar">&#9881;</button>
   </header>
 
   <div id="dailies-view">
+
+    <div id="edit-bar" class="edit-bar" hidden>
+      <span>Editing. Tap ✕ to hide a tile, ↺ to bring it back.</span>
+      <button id="open-settings" type="button">Settings</button>
+    </div>
 
     <section data-site="succubuns">
       <h2>Succubuns <span class="reset-note" data-reset="succubuns"></span></h2>
