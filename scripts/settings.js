@@ -7,16 +7,6 @@ import { HIDDEN_KEY, hiddenIds } from "./edit.js";
 // Settings stored as plain text values, saved in export/import.
 var BACKUP_KEYS = ["cupidcats-pet-url", "img-cupidcats-featured"];
 
-// Show instructions toggle (off by default)
-function initNotesToggle() {
-  var settingsView = document.getElementById("settings-view");
-  var notesToggle = document.getElementById("show-notes");
-  notesToggle.checked = false;
-  notesToggle.addEventListener("change", function () {
-    settingsView.classList.toggle("show-notes", notesToggle.checked);
-  });
-}
-
 // Export / import settings
 function initBackup() {
   var backupText = document.getElementById("backup-text");
@@ -98,7 +88,6 @@ function initTheme() {
 }
 
 export function initSettings() {
-  initNotesToggle();
   initBackup();
   initTheme();
 }
