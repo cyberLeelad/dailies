@@ -86,5 +86,6 @@ body.editing .edit-btn { display: inline-block; }
 .editor::backdrop { background: rgb(0 0 0 / 0.5); }
 .editor label { display: block; margin-bottom: 0.6rem; }
 .editor input, .editor select { display: block; width: 100%; font: inherit; font-size: 16px; }
-.editor div { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.editor .actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .editor .del { margin-right: auto; }
+.editor textarea { width: 100%; font-size: 16px; }
