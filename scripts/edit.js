@@ -57,7 +57,7 @@ export function addEditButtons() {
       li.appendChild(b);
     }
     var title = li.querySelector("a").title;
-    if (character || li.dataset.custom) add("edit-btn", "✎", "Edit " + title);
+    if (character || li.dataset.custom || li.querySelector("a[data-url-key]")) add("edit-btn", "✎", "Edit " + title);
     add("hide-btn", "✕", (character ? "Delete " : "Hide ") + title);
   });
   applyHidden();
