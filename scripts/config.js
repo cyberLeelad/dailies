@@ -34,7 +34,7 @@ export var SITES = [
   ] },
   { id: "baobears", base: "https://baobears.com", tiles: [
     { id: "my-baobears", label: "My Baobears", path: "/characters",
-      img: "/files/bao_news.png", imageKey: "img-baobears-tile" },
+      img: "/files/bao_news.png" },
     { id: "beans", label: "Beans", path: "/dailies/1",
       img: "/images/data/dailies/1-image.png" },
     { id: "dumplings", label: "Dumplings", path: "/dailies/2",
