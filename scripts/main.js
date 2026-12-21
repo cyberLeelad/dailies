@@ -8,9 +8,11 @@ import { initTimeZone } from "./time.js";
 import { updateDone, migrateState, sweepDone, addChecks } from "./state.js";
 import { initSort, sortTiles } from "./sort.js";
 import { initEdit, addEditButtons } from "./edit.js";
+import { initCustom } from "./custom.js";
 
 renderBuiltins();
 initCharacters();
+initCustom();
 updateTiles();
 initUrlInputs();
 initImages();
