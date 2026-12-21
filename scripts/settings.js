@@ -5,7 +5,7 @@ import { lists } from "./characters.js";
 import { HIDDEN_KEY, hiddenIds } from "./edit.js";
 
 // Settings stored as plain text values, saved in export/import.
-var BACKUP_KEYS = ["cupidcats-pet-url", "img-baobears-tile", "img-cupidcats-featured"];
+var BACKUP_KEYS = ["cupidcats-pet-url", "img-cupidcats-featured"];
 
 // Show instructions toggle (off by default)
 function initNotesToggle() {
