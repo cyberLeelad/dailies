@@ -149,6 +149,18 @@ function createCharList(cfg) {
 
   return {
     key: cfg.key,
+    get: function (id) {
+      return chars.find(function (c) { return clean(c.id) === id; });
+    },
+    set: function (id, fields) {
+      var c = chars.find(function (x) { return clean(x.id) === id; });
+      if (c) Object.assign(c, fields);
+      save(); renderRows(); renderTiles();
+    },
+    remove: function (id) {
+      chars = chars.filter(function (c) { return clean(c.id) !== id; });
+      save(); renderRows(); renderTiles();
+    },
     load: load,
     // Used by import: sanitize, save, and return how many were kept
     replace: function (raw) {
