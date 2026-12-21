@@ -2,8 +2,9 @@
 // Settings button opens the settings page.
 
 import { read, write } from "./storage.js";
-import { ui, markDone, pressBadge } from "./state.js";
+import { ui, markDone, pressBadge, addChecks } from "./state.js";
 import { sortTiles } from "./sort.js";
+import { renderExtras, editTile, deleteTile } from "./custom.js";
 
 // Hidden tiles: a saved list of tile IDs. Hidden tiles are gone from the page
 // normally and shown faded in edit mode.
@@ -24,7 +25,7 @@ function applyHidden() {
     var off = ids.indexOf(a.dataset.tile) > -1;
     li.classList.toggle("off", off);
     var b = li.querySelector(".hide-btn");
-    if (b) {
+    if (b && !li.dataset.list) {
       b.textContent = off ? "↺" : "✕";
       b.setAttribute("aria-label", (off ? "Show " : "Hide ") + a.title);
     }
@@ -42,14 +43,22 @@ function toggleHidden(btn) {
   applyHidden();
 }
 
-// Pets and Eggs tiles don't get a button yet (they're managed in settings)
 export function addEditButtons() {
   document.querySelectorAll("#dailies-view > section .dailies li").forEach(function (li) {
-    if (!li.querySelector("a") || li.dataset.list || li.querySelector(".hide-btn")) return;
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "hide-btn";
-    li.appendChild(b);
+    if (!li.querySelector("a")) return;
+    var character = !!li.dataset.list;
+    function add(cls, text, label) {
+      if (li.querySelector("." + cls)) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.textContent = text;
+      if (label) b.setAttribute("aria-label", label);
+      li.appendChild(b);
+    }
+    var title = li.querySelector("a").title;
+    if (character || li.dataset.custom) add("edit-btn", "✎", "Edit " + title);
+    add("hide-btn", "✕", (character ? "Delete " : "Hide ") + title);
   });
   applyHidden();
 }
@@ -63,7 +72,13 @@ export function initEdit() {
   dailiesView.addEventListener("click", function (e) {
     var h = e.target.closest(".hide-btn");
     if (h) {
-      toggleHidden(h);
+      if (h.parentNode.dataset.list) deleteTile(h.parentNode);
+      else toggleHidden(h);
+      return;
+    }
+    var p = e.target.closest(".edit-btn");
+    if (p) {
+      editTile(p.parentNode);
       return;
     }
     if (ui.editing) {
@@ -78,6 +93,14 @@ export function initEdit() {
   dailiesView.addEventListener("auxclick", function (e) {
     if (!ui.editing) markDone(e);
   });
+  
+  function refresh() {
+    renderExtras(ui.editing);
+    addChecks();
+    addEditButtons();
+    sortTiles();
+  }
+  document.querySelector("dialog.editor").addEventListener("close", refresh);
 
   // Gear: normal <-> edit mode. The Settings button in the edit bar opens the
   // settings page; the gear takes you back to the normal view from either.
@@ -88,7 +111,7 @@ export function initEdit() {
     settingsView.hidden = mode !== "settings";
     editBar.hidden = !ui.editing;
     gear.setAttribute("aria-expanded", String(mode !== "normal"));
-    sortTiles();
+    refresh();
   }
 
   gear.addEventListener("click", function () {
