@@ -47,3 +47,44 @@ body.editing .check { display: none; }
 /* Hidden tiles: gone normally, faded while editing */
 body:not(.editing) .dailies li.off { display: none; }
 body.editing .dailies li.off a { opacity: 0.4; }
+
+.edit-btn {
+  display: none;
+  position: absolute;
+  top: calc(var(--icon) - 1.5rem);
+  left: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+}
+body.editing .edit-btn { display: inline-block; }
+.add-tile button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--icon) + 1.5rem);
+  padding: 0.25rem;
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+}
+.add-tile.unset button { opacity: 0.4; }
+.editor {
+  width: min(22rem, 92vw);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.editor::backdrop { background: rgb(0 0 0 / 0.5); }
+.editor label { display: block; margin-bottom: 0.6rem; }
+.editor input, .editor select { display: block; width: 100%; font: inherit; font-size: 16px; }
+.editor div { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.editor .del { margin-right: auto; }
