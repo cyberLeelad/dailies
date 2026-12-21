@@ -94,6 +94,8 @@ export function initEdit() {
     if (!ui.editing) markDone(e);
   });
   
+  var pencil = document.getElementById("pencil");
+
   function refresh() {
     renderExtras(ui.editing);
     addChecks();
@@ -102,22 +104,22 @@ export function initEdit() {
   }
   document.querySelector("dialog.editor").addEventListener("close", refresh);
 
-  // Gear: normal <-> edit mode. The Settings button in the edit bar opens the
-  // settings page; the gear takes you back to the normal view from either.
+  // mode: "normal", "edit" or "settings"
   function setMode(mode) {
     ui.editing = mode === "edit";
     document.body.classList.toggle("editing", ui.editing);
     dailiesView.hidden = mode === "settings";
     settingsView.hidden = mode !== "settings";
     editBar.hidden = !ui.editing;
-    gear.setAttribute("aria-expanded", String(mode !== "normal"));
+    pencil.setAttribute("aria-pressed", String(ui.editing));
+    gear.setAttribute("aria-expanded", String(mode === "settings"));
     refresh();
   }
 
-  gear.addEventListener("click", function () {
-    setMode(ui.editing || !settingsView.hidden ? "normal" : "edit");
+  pencil.addEventListener("click", function () {
+    setMode(ui.editing ? "normal" : "edit");
   });
-  document.getElementById("open-settings").addEventListener("click", function () {
-    setMode("settings");
+  gear.addEventListener("click", function () {
+    setMode(settingsView.hidden ? "settings" : "normal");
   });
 }
