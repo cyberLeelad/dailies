@@ -78,53 +78,21 @@
       </div>
     </div>
 
-    <details class="settings collapsible" open>
-      <summary><h2>Succubuns</h2></summary>
-      <p class="settings-note">Type your character’s name, then paste their ID. The ID is the part of your character’s page link after <code>/character/</code>, for example <code>MYO-12345</code>. Each character gets a Pets tile, labeled with the name once you add one.</p>
-      <div id="succ-rows"></div>
-      <button id="succ-add" type="button" class="add">+ Add character</button>
-    </details>
-
-    <section class="settings">
-      <h2>Baobears</h2>
-      <p class="settings-note">Paste an image link to use for the My Baobears tile. Leave it blank to keep the default.</p>
-      <div class="settings-row">
-        <label for="baobears-image">My Baobears</label>
-        <input id="baobears-image" data-image-key="img-baobears-tile" placeholder="Image URL (optional)" aria-label="Baobears tile image URL" autocomplete="off" spellcheck="false">
-      </div>
-    </section>
-
-    <section class="settings">
-      <h2>CupidCats</h2>
-      <p class="settings-note">Paste the full link to your Featured Pet, starting with <code>https://</code>. You can copy it from your browser’s address bar while viewing the pet. The tile only appears once you add this link. Paste an image link in the second box if you want a different tile image, such as a picture of your particular pet.</p>
-      <div class="settings-row">
-        <label for="cupidcats-pet-url">Featured Pet</label>
-        <input id="cupidcats-pet-url" data-url-key="cupidcats-pet-url" placeholder="URL" aria-label="Featured Pet URL" autocomplete="off" spellcheck="false">
-        <input id="cupidcats-featured-image" data-image-key="img-cupidcats-featured" placeholder="Image URL (optional)" aria-label="Featured Pet image URL" autocomplete="off" spellcheck="false">
-      </div>
-    </section>
-    
-    <details class="settings collapsible" open>
-      <summary><h2>Mothcats</h2></summary>
-      <p class="settings-note">Each Bumblebun gets an Eggs tile, labeled with its name. To add one by hand, type its name, then paste its ID. The ID is the part of its page link after <code>/character/</code>, for example <code>BBUN-217</code>. Paste an image link in the third box for a custom egg. Otherwise the tile shows 🥚.</p>
-      <div id="moth-rows"></div>
-      <button id="moth-add" type="button" class="add">+ Add Bumblebun</button>
-      <button id="moth-import-open" type="button" class="add" aria-expanded="false" aria-controls="moth-import-panel">Import Bumblebuns</button>
-      <div id="moth-import-panel" hidden>
+    <div hidden>
+      <div id="moth-import-panel">
         <div class="settings-row">
           <label for="moth-username">Username</label>
-          <input id="moth-username" placeholder="Your Mothcats username" aria-label="Mothcats username" autocomplete="off" spellcheck="false">
+          <input id="moth-username" placeholder="Your Mothcats username" autocomplete="off" spellcheck="false">
         </div>
-        <p class="backup-status">Your username is only used to build the link below. It is not saved.</p>
-        <p class="backup-status">1. Enter your username.<br>2. Press the button to open your Bumblebuns page in a new tab.<br>3. Select everything on that page and copy it.<br>4. Come back here, paste it in the box, and press Import.<br>Bumblebuns already in your list are left alone, so your egg images stay.</p>
+        <p class="backup-status">Enter your username (it isn’t saved), open your Bumblebuns page, select all, copy, then paste it here. Existing Bumblebuns are left alone.</p>
         <div id="moth-step2" hidden>
-          <button id="moth-open-page" type="button" class="add">Open your Bumblebuns page</button>
-          <textarea id="moth-paste" rows="3" placeholder="Paste your Bumblebuns page here" aria-label="Pasted Bumblebuns page text"></textarea>
-          <button id="moth-import" type="button" class="add">Import</button>
+          <button id="moth-open-page" type="button">Open your Bumblebuns page</button>
+          <textarea id="moth-paste" rows="3" aria-label="Pasted Bumblebuns page text"></textarea>
+          <button id="moth-import" type="button">Import</button>
         </div>
       </div>
       <p id="moth-import-status" class="backup-status" role="status"></p>
-    </details>
+    </div>
 
     <section class="settings">
       <h2>Time zone</h2>
@@ -146,7 +114,6 @@
       <p id="backup-status" class="backup-status" role="status"></p>
     </details>
 
-    <p class="settings-note">Image links must start with <code>https://</code>. To copy one, right-click the image and choose Copy Image Address. On a phone, press and hold the image. If a box turns red, check that the link starts with <code>https://</code> and is copied in full.</p>
   </div>
 </main>
 <script type="module" src="scripts/main.js"></script>
