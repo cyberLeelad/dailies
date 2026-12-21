@@ -6,7 +6,7 @@ A hub with quick links to dailies across four (4) ArtRPGs: Succubuns, Baobears, 
 
 Clicking a tile opens that daily in the same tab. Complete the daily, press back, and click the next one.
 
-Press the gear in the top right to edit the page: tap ✕ on a tile to hide it, and ↺ to bring it back. The Settings button in edit mode opens settings. Press the gear again to leave. Some dailies need a bit of setup. Turn on **Show instructions** in settings for help.
+Press the pencil in the top right to add, edit, or hide tiles. Press the pencil again to leave. The gear opens settings.
 
 Settings can be imported and exported between browsers using the option in the settings tab and copy/paste.
 
