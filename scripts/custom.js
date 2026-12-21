@@ -1,0 +1,214 @@
+// Custom tiles, edit-mode placeholder tiles, and the tile editor overlay.
+import { read, write, validUrl, clean } from "./storage.js";
+import { lists } from "./characters.js";
+import { ZONES } from "./config.js";
+
+var KEY = "custom-tiles";
+var PERIODS = ["day", "week", "month"];
+var tiles = [];
+var changed = function () {};
+var dialog, current;
+
+function sanitize(raw) {
+  return (Array.isArray(raw) ? raw : []).map(function (t) {
+    t = t || {};
+    return {
+      id: clean(String(t.id || "")).slice(0, 30),
+      site: t.site,
+      label: String(t.label || "").trim().slice(0, 30),
+      url: String(t.url || "").trim(),
+      icon: String(t.icon || "").trim(),
+      period: PERIODS.indexOf(t.period) > -1 ? t.period : "day"
+    };
+  }).filter(function (t) {
+    return t.id && ZONES.hasOwnProperty(t.site) && t.label && validUrl(t.url);
+  });
+}
+function load() {
+  try { return sanitize(JSON.parse(read(KEY) || "[]")); } catch (e) { return []; }
+}
+function save() { write(KEY, tiles.length ? JSON.stringify(tiles) : ""); }
+function listFor(site) {
+  return document.querySelector('#dailies-view > section[data-site="' + site + '"] .dailies');
+}
+function span(cls, text) {
+  var s = document.createElement("span");
+  s.className = cls;
+  s.textContent = text;
+  return s;
+}
+
+function renderCustom() {
+  document.querySelectorAll("#dailies-view > section li[data-custom]").forEach(function (li) { li.remove(); });
+  tiles.forEach(function (t) {
+    var li = document.createElement("li");
+    li.dataset.custom = t.id;
+    var a = document.createElement("a");
+    a.href = t.url;
+    a.title = t.label;
+    a.dataset.tile = "custom:" + t.id;
+    a.dataset.site = t.site;
+    a.dataset.period = t.period;
+    if (validUrl(t.icon)) {
+      var img = document.createElement("img");
+      img.src = t.icon;
+      img.alt = "";
+      a.appendChild(img);
+    } else {
+      a.appendChild(span("emoji", t.icon || "🔗"));
+    }
+    a.appendChild(document.createTextNode(t.label));
+    li.appendChild(a);
+    listFor(t.site).appendChild(li);
+  });
+}
+
+function extra(site, cls, icon, label, onClick) {
+  var li = document.createElement("li");
+  li.className = "add-tile " + cls;
+  var b = document.createElement("button");
+  b.type = "button";
+  b.appendChild(span("emoji", icon));
+  b.appendChild(document.createTextNode(label));
+  b.addEventListener("click", onClick);
+  li.appendChild(b);
+  listFor(site).appendChild(li);
+}
+
+// "+" tiles and not-yet-set-up tiles exist only in edit mode
+export function renderExtras(editing) {
+  document.querySelectorAll(".add-tile").forEach(function (li) { li.remove(); });
+  if (!editing) return;
+  function setup() { document.getElementById("open-settings").click(); }
+  if (!read("cupidcats-pet-url")) extra("cupidcats", "unset", "🐾", "Featured Pet", setup);
+  lists.forEach(function (l) {
+    if (l.key === KEY || l.load().some(function (c) { return c.id; })) return;
+    if (l.key === "succubuns-chars") extra("succubuns", "unset", "🐾", "Pets", setup);
+    else extra("mothcats", "unset", "🥚", "Eggs", setup);
+  });
+  Object.keys(ZONES).forEach(function (site) {
+    extra(site, "plus", "+", "Add", function () { openEditor({ site: site }); });
+  });
+}
+
+function field(name) { return dialog.querySelector('[name="' + name + '"]'); }
+
+// target: { site } for a new tile, { custom: id }, or { list, id } for a character
+function openEditor(target) {
+  current = target;
+  var isChar = !!target.list;
+  var v;
+  if (isChar) {
+    var c = target.list.get(target.id) || {};
+    v = { label: c.name, url: c.id, icon: c.image };
+  } else {
+    v = tiles.find(function (t) { return t.id === target.custom; }) || {};
+  }
+  dialog.querySelector("h2").textContent = isChar ? "Edit character" : target.custom ? "Edit tile" : "New tile";
+  dialog.querySelector(".l-label").textContent = isChar ? "Name" : "Label";
+  dialog.querySelector(".l-url").textContent = isChar ? "Character ID" : "URL (https://)";
+  dialog.querySelector(".l-icon").textContent = isChar ? "Image URL (optional)" : "Image URL or emoji (optional)";
+  field("label").value = v.label || "";
+  field("label").required = !isChar;
+  field("url").value = v.url || "";
+  field("icon").value = v.icon || "";
+  field("period").value = v.period || "day";
+  dialog.querySelector(".l-period").hidden = isChar;
+  dialog.querySelector(".del").hidden = !(isChar || target.custom);
+  dialog.querySelector(".err").textContent = "";
+  dialog.showModal();
+}
+
+export function editTile(li) {
+  if (li.dataset.custom) return openEditor({ custom: li.dataset.custom });
+  var list = lists.find(function (l) { return l.key === li.dataset.list; });
+  var tile = li.querySelector("a").dataset.tile;
+  openEditor({ list: list, id: tile.slice(list.key.length + 1) });
+}
+
+// Returns true if something was deleted
+export function deleteTile(li) {
+  var name = li.querySelector("a").title;
+  if (!confirm("Delete " + name + "?")) return false;
+  if (li.dataset.custom) {
+    tiles = tiles.filter(function (t) { return t.id !== li.dataset.custom; });
+    save();
+    renderCustom();
+  } else {
+    var list = lists.find(function (l) { return l.key === li.dataset.list; });
+    list.remove(li.querySelector("a").dataset.tile.slice(list.key.length + 1));
+  }
+  changed();
+  return true;
+}
+
+function submit(e) {
+  e.preventDefault();
+  var label = field("label").value.trim();
+  var url = field("url").value.trim();
+  var icon = field("icon").value.trim();
+  var err = dialog.querySelector(".err");
+  var isChar = !!current.list;
+  if (isChar ? !clean(url) : !validUrl(url)) {
+    err.textContent = isChar ? "Enter a character ID." : "The URL must be a full https:// link.";
+    return;
+  }
+  if ((isChar ? icon : /^http/i.test(icon)) && !validUrl(icon)) {
+    err.textContent = "Image links must start with https://.";
+    return;
+  }
+  if (isChar) {
+    current.list.set(current.id, { name: label.slice(0, 40), id: clean(url), image: icon });
+  } else {
+    var t = { id: current.custom || Date.now().toString(36), site: current.site,
+      label: label, url: url, icon: icon, period: field("period").value };
+    var i = tiles.findIndex(function (x) { return x.id === t.id; });
+    if (i > -1) { t.site = tiles[i].site; tiles[i] = t; }
+    else tiles.push(t);
+    tiles = sanitize(tiles);
+    save();
+    renderCustom();
+  }
+  dialog.close();
+  changed();
+}
+
+export function initCustom() {
+  tiles = load();
+  renderCustom();
+  dialog = document.createElement("dialog");
+  dialog.className = "editor";
+  dialog.innerHTML =
+    '<form novalidate><h2></h2>' +
+    '<label><span class="l-label"></span><input name="label" maxlength="40"></label>' +
+    '<label><span class="l-url"></span><input name="url" autocomplete="off" autocapitalize="off"></label>' +
+    '<label><span class="l-icon"></span><input name="icon" autocomplete="off" autocapitalize="off"></label>' +
+    '<label class="l-period">Resets<select name="period"><option value="day">Daily</option>' +
+    '<option value="week">Weekly</option><option value="month">Monthly</option></select></label>' +
+    '<p class="err" role="alert"></p><div><button type="button" class="del">Delete</button>' +
+    '<button type="button" class="cancel">Cancel</button><button>Save</button></div></form>';
+  document.body.appendChild(dialog);
+  dialog.querySelector("form").addEventListener("submit", function (e) {
+    if (!current.list && !field("label").value.trim()) {
+      e.preventDefault();
+      dialog.querySelector(".err").textContent = "Enter a label.";
+      return;
+    }
+    submit(e);
+  });
+  dialog.querySelector(".cancel").addEventListener("click", function () { dialog.close(); });
+  dialog.querySelector(".del").addEventListener("click", function () {
+    var tile = current.list ? current.list.key + ":" + current.id : "custom:" + current.custom;
+    var a = document.querySelector('#dailies-view > section a[data-tile="' + tile + '"]');
+    if (a && deleteTile(a.parentNode)) dialog.close();
+  });
+  // Included in export/import. Older backups without custom tiles leave them alone.
+  lists.push({
+    key: KEY,
+    load: function () { return tiles; },
+    replace: function (raw) {
+      if (Array.isArray(raw)) { tiles = sanitize(raw); save(); }
+      return 0;
+    }
+  });
+}
